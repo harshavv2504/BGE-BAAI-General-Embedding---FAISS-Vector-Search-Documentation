@@ -1,0 +1,9 @@
+# BGE FAISS Bundle Requirements
+# Essential packages for BGE embedding models with FAISS
+
+sentence-transformers
+faiss-cpu
+numpy
+tqdm
+
+# PyTorch (automatically installed with sentence-transformers)

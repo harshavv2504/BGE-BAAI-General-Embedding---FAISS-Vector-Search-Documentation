@@ -1,0 +1,37 @@
+# BGE FAISS Bundle - Generated Files
+# Ignore model files, cache, and temporary files
+
+# Generated models and indexes
+models/
+*.faiss
+*.pkl
+*.npy
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment variables
+.env
+.env.local

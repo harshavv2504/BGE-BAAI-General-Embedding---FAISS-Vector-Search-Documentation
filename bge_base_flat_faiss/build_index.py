@@ -1,0 +1,91 @@
+"""
+BGE Base Flat FAISS Index Builder
+Builds and saves the Flat FAISS index using BAAI/bge-base-en-v1.5 model.
+"""
+
+import os
+import sys
+from typing import List, Dict
+
+# Add src to path
+sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+
+from bge_embedder import BGEEmbedder
+from document_chunker import DocumentChunker
+from faiss_indexer import FAISSIndexer
+
+class BGEIndexBuilder:
+    """Builds FAISS index using BGE embeddings."""
+    
+    def __init__(self, model_name: str = "BAAI/bge-base-en-v1.5"):
+        self.embedder = BGEEmbedder(model_name)
+        self.chunker = DocumentChunker()
+        self.indexer = FAISSIndexer(self.embedder.get_embedding_dimensions())
+    
+    def build_index(self, main_doc_path: str, faq_doc_path: str, index_type: str = "flat"):
+        """Build the complete index from both documents."""
+        print("🚀 Starting BGE Flat FAISS Index Building...")
+        print("=" * 60)
+        
+        all_chunks = []
+        
+        # Process main document
+        print("📄 Processing main document...")
+        with open(main_doc_path, 'r', encoding='utf-8') as f:
+            main_text = f.read()
+        
+        main_chunks = self.chunker.chunk_main_document(main_text)
+        all_chunks.extend(main_chunks)
+        print(f"✅ Created {len(main_chunks)} chunks from main document")
+        
+        # Process FAQ document
+        print("❓ Processing FAQ document...")
+        with open(faq_doc_path, 'r', encoding='utf-8') as f:
+            faq_text = f.read()
+        
+        faq_chunks = self.chunker.chunk_faq_document(faq_text)
+        all_chunks.extend(faq_chunks)
+        print(f"✅ Created {len(faq_chunks)} chunks from FAQ document")
+        
+        print(f"📊 Total chunks: {len(all_chunks)}")
+        
+        # Extract texts for embedding
+        texts = [chunk['text'] for chunk in all_chunks]
+        
+        # Generate embeddings
+        print("🧠 Generating BGE embeddings...")
+        embeddings = self.embedder.get_embeddings_batch(texts, batch_size=32)
+        
+        # Create and populate FAISS index
+        print("🔍 Creating FAISS index...")
+        self.indexer.create_index(index_type)
+        self.indexer.add_embeddings(embeddings, all_chunks)
+        
+        # Save index and metadata
+        print("💾 Saving index and metadata...")
+        self.indexer.save_index(
+            'models/index.faiss',
+            'models/metadata.pkl',
+            all_chunks
+        )
+        
+        print("=" * 60)
+        print("✅ BGE Flat FAISS Index Building Completed!")
+        print(f"📊 Index contains {len(all_chunks)} chunks")
+        print(f"🧠 Using {self.embedder.model_name} ({self.embedder.get_embedding_dimensions()} dimensions)")
+        print(f"🔍 Index type: {index_type}")
+        
+        return all_chunks
+
+def main():
+    """Main function to build the index."""
+    # Build index
+    builder = BGEIndexBuilder()
+    builder.build_index(
+        'data/IndiVillage_Tech_Solutions_Overview.txt',
+        'data/faq.txt',
+        index_type='flat'  # Use flat index for best accuracy
+    )
+
+if __name__ == "__main__":
+    main()
